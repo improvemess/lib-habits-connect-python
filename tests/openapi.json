@@ -1,0 +1,1709 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Improvemess Habits shares",
+  "version": "1",
+  "description": "What the MCP tools do, as JSON. Access tokens come from the OAuth 2.1 flow of this server (authorization code with PKCE, dynamic client registration) and are the same as for MCP: their resource is the MCP endpoint."
+ },
+ "servers": [
+  {
+   "url": "https://connect.habits.improvemess.com/api/v1"
+  }
+ ],
+ "paths": {
+  "/habits": {
+   "get": {
+    "summary": "List the habits friends share with you, with a status summary",
+    "security": [
+     {
+      "oauth": [
+       "habits-share:read"
+      ]
+     },
+     {
+      "oauth": [
+       "habits-share:manage"
+      ]
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "With the manage scope only, the stored fields",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "habits": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "shareId": {
+              "type": "string"
+             },
+             "label": {
+              "type": "string"
+             },
+             "sharedBy": {
+              "type": "string"
+             },
+             "serverHost": {
+              "type": "string"
+             },
+             "addedAt": {
+              "type": "string"
+             },
+             "status": {
+              "description": "revoked: no longer shared with you; stale-key: has to be shared again",
+              "type": "string",
+              "enum": [
+               "active",
+               "inactive",
+               "ended",
+               "error",
+               "revoked",
+               "stale-key"
+              ]
+             },
+             "writable": {
+              "description": "The friend allows recording entries",
+              "type": "boolean"
+             },
+             "name": {
+              "type": "string"
+             },
+             "kind": {
+              "type": "string",
+              "enum": [
+               "YES_NO",
+               "MEASURABLE",
+               "DURATION",
+               "TIME_OF_DAY",
+               "RECORD_ONLY"
+              ]
+             },
+             "unit": {
+              "type": "string"
+             },
+             "currentStatus": {
+              "anyOf": [
+               {
+                "type": "string",
+                "enum": [
+                 "YES",
+                 "NO",
+                 "SKIP",
+                 "UNKNOWN",
+                 "VALUE"
+                ]
+               },
+               {
+                "type": "string",
+                "const": "NONE"
+               }
+              ]
+             },
+             "lastCheckInDate": {
+              "type": "string"
+             },
+             "currentStreakDays": {
+              "type": "number"
+             },
+             "completionRateLast30Days": {
+              "type": "number"
+             }
+            },
+            "required": [
+             "shareId",
+             "label"
+            ],
+            "additionalProperties": false
+           }
+          }
+         },
+         "required": [
+          "habits"
+         ],
+         "additionalProperties": false
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "invalid_token: missing, invalid or expired access token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "insufficient_scope",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "vault_unreadable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "rate_limited",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete everything shared with you",
+    "security": [
+     {
+      "oauth": [
+       "habits-share:manage"
+      ]
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "confirm": {
+          "type": "boolean",
+          "const": true,
+          "description": "Must be true: the deletion cannot be undone"
+         }
+        },
+        "required": [
+         "confirm"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Deleted",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "deleted": {
+           "type": "boolean",
+           "const": true
+          },
+          "notes": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "What happened on the habits-servers, in plain words"
+          }
+         },
+         "required": [
+          "deleted",
+          "notes"
+         ],
+         "additionalProperties": false
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "confirmation_required",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "invalid_token: missing, invalid or expired access token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "insufficient_scope",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "vault_unreadable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "rate_limited",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/habits/{shareId}": {
+   "delete": {
+    "summary": "Remove one shared habit",
+    "security": [
+     {
+      "oauth": [
+       "habits-share:manage"
+      ]
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shareId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Removed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "removed": {
+           "type": "object",
+           "properties": {
+            "shareId": {
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "shareId"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "required": [
+          "removed"
+         ],
+         "additionalProperties": false
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "invalid_token: missing, invalid or expired access token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "insufficient_scope",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "unknown_habit",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "vault_unreadable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "rate_limited",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/habits/{shareId}/entries": {
+   "get": {
+    "summary": "The days of one shared habit, with its unit, target and status summary",
+    "security": [
+     {
+      "oauth": [
+       "habits-share:read"
+      ]
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shareId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "description": "First day, YYYY-MM-DD (inclusive)",
+       "type": "string",
+       "maxLength": 10
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "description": "Last day, YYYY-MM-DD (inclusive)",
+       "type": "string",
+       "maxLength": 10
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Days without an item have no entry",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "habit": {
+           "type": "object",
+           "properties": {
+            "shareId": {
+             "type": "string"
+            },
+            "label": {
+             "type": "string"
+            },
+            "sharedBy": {
+             "type": "string"
+            },
+            "serverHost": {
+             "type": "string"
+            },
+            "addedAt": {
+             "type": "string"
+            },
+            "status": {
+             "description": "revoked: no longer shared with you; stale-key: has to be shared again",
+             "type": "string",
+             "enum": [
+              "active",
+              "inactive",
+              "ended",
+              "error",
+              "revoked",
+              "stale-key"
+             ]
+            },
+            "writable": {
+             "description": "The friend allows recording entries",
+             "type": "boolean"
+            },
+            "name": {
+             "type": "string"
+            },
+            "kind": {
+             "type": "string",
+             "enum": [
+              "YES_NO",
+              "MEASURABLE",
+              "DURATION",
+              "TIME_OF_DAY",
+              "RECORD_ONLY"
+             ]
+            },
+            "unit": {
+             "type": "string"
+            },
+            "currentStatus": {
+             "anyOf": [
+              {
+               "type": "string",
+               "enum": [
+                "YES",
+                "NO",
+                "SKIP",
+                "UNKNOWN",
+                "VALUE"
+               ]
+              },
+              {
+               "type": "string",
+               "const": "NONE"
+              }
+             ]
+            },
+            "lastCheckInDate": {
+             "type": "string"
+            },
+            "currentStreakDays": {
+             "type": "number"
+            },
+            "completionRateLast30Days": {
+             "type": "number"
+            },
+            "revision": {
+             "type": "number"
+            },
+            "type": {
+             "type": [
+              "string",
+              "number"
+             ]
+            },
+            "target": {
+             "type": "number"
+            },
+            "targetType": {
+             "type": "string"
+            },
+            "targetUpper": {
+             "type": "number"
+            },
+            "frequencyNumerator": {
+             "type": "number"
+            },
+            "frequencyDenominator": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "shareId",
+            "label",
+            "revision"
+           ],
+           "additionalProperties": false
+          },
+          "entries": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "date": {
+              "type": "string"
+             },
+             "state": {
+              "type": "string",
+              "enum": [
+               "YES",
+               "NO",
+               "SKIP",
+               "UNKNOWN",
+               "VALUE"
+              ]
+             },
+             "value": {
+              "type": "number"
+             }
+            },
+            "required": [
+             "date",
+             "state"
+            ],
+            "additionalProperties": false
+           }
+          },
+          "pendingDates": {
+           "description": "Days with a sent entry the owner's phone has not answered yet",
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         },
+         "required": [
+          "habit",
+          "entries"
+         ],
+         "additionalProperties": false
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "bad_request or invalid_range",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "invalid_token: missing, invalid or expired access token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "insufficient_scope",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "unknown_habit",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "vault_unreadable, revoked or stale_key",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "rate_limited",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "502": {
+      "description": "unreachable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Ask the owner's phone to record a day",
+    "security": [
+     {
+      "oauth": [
+       "habits-share:read",
+       "habits-share:write"
+      ]
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shareId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "date": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+          "description": "Day of the entry in the owner's calendar, YYYY-MM-DD"
+         },
+         "done": {
+          "description": "Yes/no habits: done or not",
+          "type": "boolean"
+         },
+         "amount": {
+          "description": "Value in the habit unit",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "durationMinutes": {
+          "description": "Duration",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+         },
+         "timeOfDay": {
+          "description": "HH:MM. The value of a time-of-day habit, else when the habit was done",
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+         },
+         "mode": {
+          "default": "set",
+          "description": "\"set\" replaces the day, \"add\" adds the amount to it",
+          "type": "string",
+          "enum": [
+           "set",
+           "add"
+          ]
+         },
+         "requestId": {
+          "description": "Only to retry: the requestId of the earlier answer",
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+         }
+        },
+        "required": [
+         "date"
+        ],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "This request was sent before and has been answered",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "requestId": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending",
+            "applied",
+            "rejected",
+            "conflict",
+            "superseded",
+            "expired",
+            "undone"
+           ],
+           "description": "pending: not recorded yet, the owner's phone decides"
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "requestId",
+          "status"
+         ],
+         "additionalProperties": false
+        }
+       }
+      }
+     },
+     "202": {
+      "description": "Sent, not recorded yet",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "requestId": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "pending",
+            "applied",
+            "rejected",
+            "conflict",
+            "superseded",
+            "expired",
+            "undone"
+           ],
+           "description": "pending: not recorded yet, the owner's phone decides"
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "requestId",
+          "status"
+         ],
+         "additionalProperties": false
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "bad_request, invalid_input or date_out_of_range",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "invalid_token: missing, invalid or expired access token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "insufficient_scope or not_allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "unknown_habit",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "vault_unreadable, revoked or stale_key, server_unsupported, kind_unsupported, request_id_conflict, key_rotated, signature_invalid, share_ended, owner_key_changed or identity_gone",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "rate_limited",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "502": {
+      "description": "unreachable, or not_confirmed (retry with the returned requestId)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/habits/{shareId}/writes": {
+   "get": {
+    "summary": "What became of the entries sent to a shared habit",
+    "security": [
+     {
+      "oauth": [
+       "habits-share:read",
+       "habits-share:write"
+      ]
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shareId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Oldest first",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "writes": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "requestId": {
+              "type": "string"
+             },
+             "status": {
+              "type": "string",
+              "enum": [
+               "pending",
+               "applied",
+               "rejected",
+               "conflict",
+               "superseded",
+               "expired",
+               "undone"
+              ]
+             },
+             "waiting": {
+              "type": "boolean",
+              "description": "Pending and not expired: it may still be applied"
+             },
+             "unverifiedAnswer": {
+              "type": "boolean"
+             },
+             "reason": {
+              "type": "string"
+             },
+             "appliedValue": {
+              "type": "number"
+             },
+             "sentAt": {
+              "type": "string"
+             },
+             "answeredAt": {
+              "type": "string"
+             },
+             "request": {
+              "type": "object",
+              "properties": {
+               "date": {
+                "type": "string"
+               },
+               "op": {
+                "type": "string",
+                "enum": [
+                 "set",
+                 "add"
+                ]
+               },
+               "state": {
+                "type": "string",
+                "enum": [
+                 "YES",
+                 "NO",
+                 "UNKNOWN",
+                 "VALUE"
+                ]
+               },
+               "value": {
+                "type": "number"
+               },
+               "timeOfDay": {
+                "description": "Minutes since midnight",
+                "type": "number"
+               }
+              },
+              "required": [
+               "date",
+               "op",
+               "state"
+              ],
+              "additionalProperties": false
+             }
+            },
+            "required": [
+             "requestId",
+             "status",
+             "waiting",
+             "unverifiedAnswer"
+            ],
+            "additionalProperties": false
+           }
+          }
+         },
+         "required": [
+          "writes"
+         ],
+         "additionalProperties": false
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "invalid_token: missing, invalid or expired access token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "insufficient_scope",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "unknown_habit",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "vault_unreadable, stale_key, server_unsupported, owner_key_changed or identity_gone",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "rate_limited",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "502": {
+      "description": "unreachable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "oauth": {
+    "type": "oauth2",
+    "flows": {
+     "authorizationCode": {
+      "authorizationUrl": "https://connect.habits.improvemess.com/authorize",
+      "tokenUrl": "https://connect.habits.improvemess.com/token",
+      "scopes": {
+       "habits-share:read": "Read shared habits and accept newly shared ones",
+       "habits-share:manage": "Remove shared habits",
+       "habits-share:write": "Record entries where the owner allows it"
+      }
+     }
+    }
+   }
+  }
+ }
+}
