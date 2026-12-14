@@ -28,6 +28,11 @@ HABIT = {
     "completionRateLast30Days": 0.5,
 }
 LIST = {"habits": [HABIT]}
+JOINT = {**HABIT, "joint": True, "jointlyDoneToday": False, "missingMembers": 1}
+JOINT_ENTRIES = {
+    "habit": {**JOINT, "revision": 4},
+    "entries": [{"date": "2026-12-13", "state": "UNKNOWN"}],
+}
 ENTRIES = {
     "habit": {**HABIT, "revision": 4},
     "entries": [{"date": "2026-12-13", "state": "YES"}],
@@ -45,6 +50,8 @@ WRITES = {
     ("path", "method", "status", "example"),
     [
         ("/habits", "get", "200", LIST),
+        ("/habits", "get", "200", {"habits": [JOINT]}),
+        ("/habits/{shareId}/entries", "get", "200", JOINT_ENTRIES),
         ("/habits/{shareId}/entries", "get", "200", ENTRIES),
         ("/habits/{shareId}/entries", "post", "202", SUBMIT),
         ("/habits/{shareId}/writes", "get", "200", WRITES),
@@ -110,6 +117,23 @@ async def test_reads(setup: tuple[Client, Api]) -> None:
         "/api/v1/habits/s%2F1/entries?from=2026-12-01",
         "/api/v1/habits/s1/writes",
     ]
+
+
+async def test_joint_fields(setup: tuple[Client, Api]) -> None:
+    client, api = setup
+    api.body = {"habits": [JOINT, {**HABIT, "joint": True}, {**HABIT, "joint": False}, HABIT]}
+    habits = await client.async_list_habits()
+    assert [(h.joint, h.jointly_done_today, h.missing_members) for h in habits] == [
+        (True, False, 1),
+        (True, None, None),
+        (False, None, None),
+        (None, None, None),
+    ]
+
+    api.body = JOINT_ENTRIES
+    result = await client.async_get_entries("s1")
+    assert (result.habit.joint, result.habit.missing_members) == (True, 1)
+    assert (result.entries[0].state, result.entries[0].value) == ("UNKNOWN", None)
 
 
 async def test_set_entry_sends_only_given_fields(setup: tuple[Client, Api]) -> None:

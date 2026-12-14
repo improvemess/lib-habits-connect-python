@@ -34,6 +34,12 @@ class Habit:
     current_streak_days: int | None = None
     completion_rate_last_30_days: float | None = None
     """Between 0 and 1."""
+    joint: bool | None = None
+    """Done only when every member did it. None: unknown (unreadable or manage-only token)."""
+    jointly_done_today: bool | None = None
+    """For the day, week, month or year containing `today`. None: no result, not "missed"."""
+    missing_members: int | None = None
+    """Members who have not (yet) done it. None: no result."""
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "Habit":
@@ -51,12 +57,18 @@ class Habit:
             last_check_in_date=_date(data.get("lastCheckInDate")),
             current_streak_days=data.get("currentStreakDays"),
             completion_rate_last_30_days=data.get("completionRateLast30Days"),
+            joint=data.get("joint"),
+            jointly_done_today=data.get("jointlyDoneToday"),
+            missing_members=data.get("missingMembers"),
         )
 
 
 @dataclass(frozen=True, slots=True)
 class Entry:
-    """One day of a habit."""
+    """One day of a habit.
+
+    In a joint habit, a day without an entry of the sharer has the state UNKNOWN and no value.
+    """
 
     date: date
     state: str
