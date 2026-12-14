@@ -11,9 +11,9 @@
   }
  ],
  "paths": {
-  "/habits": {
+  "/me": {
    "get": {
-    "summary": "List the habits friends share with you, with a status summary",
+    "summary": "Which account the token belongs to",
     "security": [
      {
       "oauth": [
@@ -24,6 +24,175 @@
       "oauth": [
        "habits-share:manage"
       ]
+     },
+     {
+      "oauth": [
+       "habits-share:write"
+      ]
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The account",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "accountId": {
+           "type": "string",
+           "description": "Stable per connect code; not a secret, not reversible"
+          }
+         },
+         "required": [
+          "accountId"
+         ],
+         "additionalProperties": false
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "invalid_token: missing, invalid or expired access token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "insufficient_scope",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "vault_unreadable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "rate_limited",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/habits": {
+   "get": {
+    "summary": "List the habits friends share with you, with a status summary; for joint habits also whether all members did it",
+    "security": [
+     {
+      "oauth": [
+       "habits-share:read"
+      ]
+     },
+     {
+      "oauth": [
+       "habits-share:manage"
+      ]
+     }
+    ],
+    "parameters": [
+     {
+      "name": "today",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "description": "The caller's current day for streak and rate, YYYY-MM-DD (default: UTC date)",
+       "type": "string",
+       "format": "date",
+       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      }
      }
     ],
     "responses": {
@@ -112,6 +281,51 @@
              },
              "completionRateLast30Days": {
               "type": "number"
+             },
+             "target": {
+              "type": "number"
+             },
+             "targetType": {
+              "type": "string"
+             },
+             "targetUpper": {
+              "type": "number"
+             },
+             "todayState": {
+              "description": "The entry of `today`; only in the list",
+              "anyOf": [
+               {
+                "type": "string",
+                "enum": [
+                 "YES",
+                 "NO",
+                 "SKIP",
+                 "UNKNOWN",
+                 "VALUE"
+                ]
+               },
+               {
+                "type": "string",
+                "const": "NONE"
+               }
+              ]
+             },
+             "todayValue": {
+              "type": "number"
+             },
+             "joint": {
+              "description": "A joint habit: done only when every member did it",
+              "type": "boolean"
+             },
+             "jointlyDoneToday": {
+              "description": "Joint habits: whether every member did it, for the day, week, month or year containing `today`. Absent: no result, which does not mean missed",
+              "type": "boolean"
+             },
+             "missingMembers": {
+              "description": "Joint habits: how many members have not (yet) done it; absent together with jointlyDoneToday",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
              }
             },
             "required": [
@@ -126,6 +340,34 @@
           "habits"
          ],
          "additionalProperties": false
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "bad_request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "error",
+          "message"
+         ],
+         "properties": {
+          "error": {
+           "type": "string",
+           "description": "Stable code"
+          },
+          "message": {
+           "type": "string",
+           "description": "For people"
+          },
+          "requestId": {
+           "type": "string",
+           "description": "Only with not_confirmed: retry with it"
+          }
+         }
         }
        }
       }
@@ -643,7 +885,7 @@
   },
   "/habits/{shareId}/entries": {
    "get": {
-    "summary": "The days of one shared habit, with its unit, target and status summary",
+    "summary": "The days of one shared habit, with its unit, target and status summary; for joint habits also whether all members did it",
     "security": [
      {
       "oauth": [
@@ -658,6 +900,17 @@
       "required": true,
       "schema": {
        "type": "string"
+      }
+     },
+     {
+      "name": "today",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "description": "The caller's current day for streak and rate, YYYY-MM-DD (default: UTC date)",
+       "type": "string",
+       "format": "date",
+       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
       }
      },
      {
@@ -766,15 +1019,6 @@
             "completionRateLast30Days": {
              "type": "number"
             },
-            "revision": {
-             "type": "number"
-            },
-            "type": {
-             "type": [
-              "string",
-              "number"
-             ]
-            },
             "target": {
              "type": "number"
             },
@@ -783,6 +1027,51 @@
             },
             "targetUpper": {
              "type": "number"
+            },
+            "todayState": {
+             "description": "The entry of `today`; only in the list",
+             "anyOf": [
+              {
+               "type": "string",
+               "enum": [
+                "YES",
+                "NO",
+                "SKIP",
+                "UNKNOWN",
+                "VALUE"
+               ]
+              },
+              {
+               "type": "string",
+               "const": "NONE"
+              }
+             ]
+            },
+            "todayValue": {
+             "type": "number"
+            },
+            "joint": {
+             "description": "A joint habit: done only when every member did it",
+             "type": "boolean"
+            },
+            "jointlyDoneToday": {
+             "description": "Joint habits: whether every member did it, for the day, week, month or year containing `today`. Absent: no result, which does not mean missed",
+             "type": "boolean"
+            },
+            "missingMembers": {
+             "description": "Joint habits: how many members have not (yet) done it; absent together with jointlyDoneToday",
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 9007199254740991
+            },
+            "revision": {
+             "type": "number"
+            },
+            "type": {
+             "type": [
+              "string",
+              "number"
+             ]
             },
             "frequencyNumerator": {
              "type": "number"
